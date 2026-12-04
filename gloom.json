@@ -1,0 +1,35 @@
+{
+  "id": "power",
+  "name": "Power & Grid",
+  "tagline": "Interconnection queues, European day-ahead power, EU carbon auctions, and gas storage",
+  "description": "Track US and European power interconnection queues, datacenter loads, European day-ahead power prices, EU carbon auctions, and gas storage.",
+  "categories": [
+    "markets",
+    "data"
+  ],
+  "targets": [
+    "cli",
+    "tui",
+    "desktop",
+    "web"
+  ],
+  "hosts": [],
+  "contributes": {
+    "panes": [
+      "power"
+    ],
+    "shortcuts": [
+      {
+        "code": "POWER",
+        "name": "Power & Grid",
+        "description": "Interconnection queues, datacenter loads, and utility exposure."
+      },
+      {
+        "code": "EPWR",
+        "name": "EU Power, Carbon & Gas",
+        "description": "European day-ahead power, EUA carbon auctions, and gas storage."
+      }
+    ]
+  },
+  "minGloom": "0.20.26"
+}
