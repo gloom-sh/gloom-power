@@ -203,7 +203,7 @@ export const powerPricesHeadless: HeadlessPaneDefinition<"bundle"> = {
       "Gas storage is as of each area's latest gas day; the current day is an estimate until operators confirm it",
       "Five-year ranges read the same calendar day in the five years before the gas day's own, fewer where history is short"] },
   describe: "European day-ahead power prices by country (EUR/MWh), the EU carbon allowance auction price (EUR/tCO2) and European gas storage (% full, TWh, GWh/day)",
-  async load(args, ctx) {
-    return loadPowerPricesReport(argumentText(args.argument) || undefined, ctx.apiClient);
+  async load(args) {
+    return loadPowerPricesReport(argumentText(args.argument) || undefined);
   },
 };

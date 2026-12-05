@@ -84,7 +84,7 @@ export const powerHeadless: HeadlessPaneDefinition<"bundle"> = {
   discovery: { aliases: ["POWER"], dataRequirements: ["Gloom Cloud power queues and large-load disclosures"],
     limitations: ["Pro dataset; free accounts see three rows per section and limited history.", "Proposed projects are not committed supply; requests and approvals are distinct.", "Coverage varies by jurisdiction; missing MW and unavailable sources remain explicit."] },
   describe: "Power queues, large loads and utility exposure (Pro)",
-  async load(args, ctx) {
+  async load(args) {
     const tab = powerTab(args.options.tab);
     const symbol = argumentText(args.argument).trim() || undefined;
     // Prices are their own board (EPWR); a typed market narrows it, a ticker does not apply.
@@ -93,7 +93,7 @@ export const powerHeadless: HeadlessPaneDefinition<"bundle"> = {
     const unused = recordTab ? [] : ["limit", "offset"].filter((key) => args.options[key] != null).map((key) => `--${key}`);
     const warnings = unused.length ? [`${unused.join(" and ")} ${unused.length > 1 ? "apply" : "applies"} to the queue, loads and capacity tabs only; ignored here.`] : [];
     if (tab === "prices") {
-      const prices = await loadPowerPricesReport(powerPriceMarket(symbol) || isCarbonQuery(symbol) || isGasQuery(symbol) ? symbol : undefined, ctx.apiClient);
+      const prices = await loadPowerPricesReport(powerPriceMarket(symbol) || isCarbonQuery(symbol) || isGasQuery(symbol) ? symbol : undefined);
       return warnings.length ? { ...prices, warnings: [...prices.warnings ?? [], ...warnings] } : prices;
     }
     // The records the report lists: one page unless --limit asks for more, from --offset.
@@ -101,7 +101,7 @@ export const powerHeadless: HeadlessPaneDefinition<"bundle"> = {
     const start = recordTab && typeof args.options.offset === "number" ? args.options.offset : 0;
     const query = powerQuery(args.options, symbol);
     const filter = { ...query, limit: Math.min(limit, POWER_PAGE_ROWS), ...(start ? { offset: start } : {}) };
-    const board = await fetchPowerBoard(filter, ctx.apiClient);
+    const board = await fetchPowerBoard(filter);
     const projects = [...board.projects];
     const ids = new Set(projects.map((row) => row.id));
     let offset = board.nextOffset;
@@ -109,13 +109,13 @@ export const powerHeadless: HeadlessPaneDefinition<"bundle"> = {
     // A --limit past one page reads the next pages up to it; a stuck cursor fails visibly instead of silently truncating.
     while (recordTab && hasMore && projects.length < limit) {
       if (offset === null || offset < start + projects.length) throw new Error("Power pagination did not advance.");
-      const page = await fetchPowerBoard({ ...filter, offset, limit: Math.min(limit - projects.length, POWER_PAGE_ROWS) }, ctx.apiClient);
+      const page = await fetchPowerBoard({ ...filter, offset, limit: Math.min(limit - projects.length, POWER_PAGE_ROWS) });
       if (page.hasMore && (page.nextOffset === null || page.nextOffset <= offset)) throw new Error("Power pagination did not advance.");
       if (page.projects.some((row) => ids.has(row.id))) throw new Error("Power records changed during export; retry the request.");
       for (const row of page.projects) ids.add(row.id);
       projects.push(...page.projects); offset = page.nextOffset; hasMore = page.hasMore;
     }
-    const history = tab === "history" ? await fetchAllPowerHistory(filter, ctx.apiClient) : null;
+    const history = tab === "history" ? await fetchAllPowerHistory(filter) : null;
     // Exported rows keep every field the server sent; the pane's derived cells (the ticker map, location, scope) ride beside them.
     const cells = projectRows(projects);
     const rows: HeadlessPaneRow[] = tab === "history" ? historyRows(history!.points).map((point) => ({ ...point, date: point.basis === "published" ? point.period : point.observedAt.slice(0, 16).replace("T", " ") }))
@@ -133,7 +133,7 @@ export const powerHeadless: HeadlessPaneDefinition<"bundle"> = {
     // A ticker with nothing on this tab says where its records are instead; a narrower filter is the filters' doing.
     const narrowed = ["country", "region", "fuel", "status", "search", "sourceId", "from", "to", "loadClass", "historical"].some((key) => !!args.options[key]);
     const empty = !rows.length && start > 0 && board.total > 0 ? `No records past --offset ${start}: there are ${powerNumber(board.total)}.`
-      : !rows.length && symbol && !narrowed && tab !== "coverage" ? await fetchPowerTickerScopes(symbol, tab, String(args.options.context ?? "capacity"), ctx.apiClient)
+      : !rows.length && symbol && !narrowed && tab !== "coverage" ? await fetchPowerTickerScopes(symbol, tab, String(args.options.context ?? "capacity"))
       .then((scopes) => {
         const message = powerTickerEmpty(symbol, tab, String(args.options.context ?? "capacity"), scopes);
         const where = message.found.map((scope) => `${powerNumber(scope.total)} ${scope.label} (${powerScopeOptions(scope)})`).join(", ");
